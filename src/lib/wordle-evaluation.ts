@@ -12,6 +12,16 @@ import {
 export const MAX_ATTEMPTS = 6;
 
 /**
+ * Maximum letters a single-player game lets a player reveal via the
+ * "Revelar Letra" hint button (see revealSinglePlayerHint). Single-player
+ * only — multiplayer rounds have no hint mechanic — but defined alongside
+ * MAX_ATTEMPTS so both the server (which enforces it) and the client
+ * (button label/disabled state) import the same source of truth instead
+ * of each hardcoding "3".
+ */
+export const MAX_HINTS = 3;
+
+/**
  * A player has finished their part of a round once they've either solved
  * it or used every attempt they're allowed. Pure predicate over just
  * their own attempts, so it's usable both server-side (deciding whether a

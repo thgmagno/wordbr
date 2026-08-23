@@ -30,6 +30,7 @@ import { updateLeaderboardVisibility } from "@/server/ranking-actions";
 import {
   startSinglePlayerGame,
   submitSinglePlayerAttempt,
+  revealSinglePlayerHint,
   getSinglePlayerGameState,
   getActiveSinglePlayerGame,
 } from "@/server/single-player-actions";
@@ -115,6 +116,13 @@ describe("Server Actions reject unauthenticated callers", () => {
 
   it("submitSinglePlayerAttempt", async () => {
     await expect(submitSinglePlayerAttempt("game-1", "gatos")).resolves.toEqual({
+      success: false,
+      error: UNAUTHENTICATED_ERROR,
+    });
+  });
+
+  it("revealSinglePlayerHint", async () => {
+    await expect(revealSinglePlayerHint("game-1")).resolves.toEqual({
       success: false,
       error: UNAUTHENTICATED_ERROR,
     });
