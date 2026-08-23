@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { MAX_ATTEMPTS } from "@/lib/wordle-evaluation";
+import { MAX_ATTEMPTS, MAX_HINTS } from "@/lib/wordle-evaluation";
 import {
+  revealSinglePlayerHint,
   startSinglePlayerGame,
   submitSinglePlayerAttempt,
 } from "@/server/single-player-actions";
@@ -16,6 +17,11 @@ interface AttemptResult {
   status: "CORRECT" | "PRESENT" | "ABSENT";
 }
 
+interface RevealedLetter {
+  index: number;
+  letter: string;
+}
+
 interface SinglePlayerGameState {
   id: string;
   wordLength: number;
@@ -26,6 +32,7 @@ interface SinglePlayerGameState {
     isCorrect: boolean;
   }>;
   answerWord?: string;
+  revealedLetters: RevealedLetter[];
 }
 
 /**
@@ -50,6 +57,10 @@ export default function SinglePlayerBoardClient({
   const [isRestarting, setIsRestarting] = useState(false);
   const [status, setStatus] = useState(gameState.status);
   const [answerWord, setAnswerWord] = useState(gameState.answerWord);
+  const [revealedLetters, setRevealedLetters] = useState(
+    gameState.revealedLetters,
+  );
+  const [isRevealingHint, setIsRevealingHint] = useState(false);
 
   const wordLength = gameState.wordLength;
   const maxAttempts = MAX_ATTEMPTS;
@@ -93,6 +104,35 @@ export default function SinglePlayerBoardClient({
       console.error(err);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // "Revelar Letra": reveals one letter of the secret word, up to
+  // MAX_HINTS times per game (see revealSinglePlayerHint). The server
+  // picks which position — the client never chooses one to keep this a
+  // cost rather than a lookup for a specific spot the player is unsure
+  // about — so this just renders whatever it's given.
+  const handleRevealHint = async () => {
+    setIsRevealingHint(true);
+    setError(null);
+
+    try {
+      const result = await revealSinglePlayerHint(gameState.id);
+
+      if (result.success && result.index !== undefined && result.letter) {
+        setRevealedLetters((prev) =>
+          [...prev, { index: result.index!, letter: result.letter! }].sort(
+            (a, b) => a.index - b.index,
+          ),
+        );
+      } else {
+        setError(result.error || "Erro ao revelar dica");
+      }
+    } catch (err) {
+      setError("Erro ao revelar dica");
+      console.error(err);
+    } finally {
+      setIsRevealingHint(false);
     }
   };
 
@@ -160,6 +200,44 @@ export default function SinglePlayerBoardClient({
         <p className="text-xs text-slate-600 dark:text-slate-400 text-center">
           Tentativas: {attempts.length}/{maxAttempts}
         </p>
+      )}
+
+      {/* Hint chips + "Revelar Letra" button. Chips show every letter
+          revealed so far (persisted server-side — see
+          getSinglePlayerGameState — so they survive a refresh), sorted by
+          position rather than reveal order so they read the way the word
+          itself does. The button disables once MAX_HINTS is reached — no
+          separate "used up" state to track, revealedLetters.length already
+          is that count. */}
+      {!isGameOver && (
+        <div className="flex flex-col items-center gap-2">
+          {revealedLetters.length > 0 && (
+            <div className="flex gap-2 flex-wrap justify-center">
+              {revealedLetters.map((r) => (
+                <span
+                  key={r.index}
+                  className="text-xs font-semibold px-2 py-1 rounded bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300"
+                >
+                  {r.index + 1}ª letra: {r.letter.toUpperCase()}
+                </span>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={handleRevealHint}
+            disabled={
+              isRevealingHint || isLoading || revealedLetters.length >= MAX_HINTS
+            }
+            className="text-xs font-semibold text-amber-700 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-300 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isRevealingHint
+              ? "Revelando..."
+              : revealedLetters.length >= MAX_HINTS
+                ? "Todas as dicas usadas"
+                : `💡 Revelar Letra (${revealedLetters.length}/${MAX_HINTS})`}
+          </button>
+        </div>
       )}
 
       {/* Submit button, positioned above the keyboard — typing happens

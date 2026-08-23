@@ -377,6 +377,14 @@ model SinglePlayerGame {
   status        SinglePlayerStatus @default(ACTIVE)
   createdAt     DateTime @default(now())
   endedAt       DateTime?
+  // Zero-based letter positions of `answerWord` the player has revealed via
+  // the "Revelar Letra" hint button (see revealSinglePlayerHint), capped at
+  // MAX_HINTS (src/lib/wordle-evaluation.ts). Storing positions rather than
+  // just a count both lets a resumed/refreshed game show exactly which
+  // hints were already used (getSinglePlayerGameState derives the letters
+  // from these indexes into answerWord) and prevents the same position from
+  // ever being revealed twice.
+  revealedIndexes Int[]  @default([])
 
   // Relations
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)

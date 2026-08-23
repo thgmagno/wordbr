@@ -5,7 +5,7 @@ import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit, RATE_LIMIT_CONFIGS } from "@/lib/rate-limit";
-import { evaluateAttempt, MAX_ATTEMPTS } from "@/lib/wordle-evaluation";
+import { evaluateAttempt, MAX_ATTEMPTS, MAX_HINTS } from "@/lib/wordle-evaluation";
 import { getRandomCommonWord, validateAttemptWord } from "@/server/word-service";
 import { MIN_WORD_LENGTH, MAX_WORD_LENGTH } from "@/lib/word-normalization";
 import type { AttemptLetterResult } from "@/types";
@@ -298,6 +298,117 @@ export async function submitSinglePlayerAttempt(
 }
 
 /**
+ * Reveal one letter of the secret word, up to MAX_HINTS times per game.
+ * The player is always the currently authenticated user — never a
+ * client-supplied id — and must own the game being played.
+ *
+ * Picks a random not-yet-revealed position rather than letting the client
+ * choose which one: the whole point is a *cost* (fewer letters left to
+ * figure out on your own), not a lookup tool for a specific spot the
+ * player is already unsure about.
+ */
+export async function revealSinglePlayerHint(gameId: string): Promise<{
+  success: boolean;
+  index?: number;
+  letter?: string;
+  hintsUsed?: number;
+  error?: string;
+}> {
+  const session = await auth();
+  const userId = session?.user?.id;
+
+  if (!userId) {
+    return { success: false, error: "Você precisa estar autenticado" };
+  }
+
+  try {
+    const game = await prisma.singlePlayerGame.findUnique({
+      where: { id: gameId },
+    });
+
+    if (!game) {
+      return { success: false, error: "Partida não encontrada" };
+    }
+
+    if (game.userId !== userId) {
+      logger.warn(
+        "security",
+        "User attempted to reveal a hint for another user's single-player game",
+        { userId, gameId, ownerId: game.userId },
+        userId,
+      );
+      return { success: false, error: "Você não tem acesso a esta partida" };
+    }
+
+    if (game.status !== "ACTIVE") {
+      return { success: false, error: "Esta partida já terminou" };
+    }
+
+    if (game.revealedIndexes.length >= MAX_HINTS) {
+      return { success: false, error: "Você já usou todas as dicas disponíveis" };
+    }
+
+    const candidateIndexes = Array.from(
+      { length: game.wordLength },
+      (_, i) => i,
+    ).filter((i) => !game.revealedIndexes.includes(i));
+
+    // Only reachable if wordLength were ever smaller than MAX_HINTS, which
+    // MIN_WORD_LENGTH rules out today — guards against that assumption
+    // silently breaking later rather than crashing on an empty pick below.
+    if (candidateIndexes.length === 0) {
+      return { success: false, error: "Não há mais letras para revelar" };
+    }
+
+    const index =
+      candidateIndexes[Math.floor(Math.random() * candidateIndexes.length)];
+    const letter = game.answerWord[index];
+
+    // Optimistic-concurrency guard, same shape as changeRoomVisibility's
+    // "did the value I read still match" check: only the request whose
+    // `revealedIndexes` snapshot still matches what's in the database
+    // proceeds to append. Two rapid clicks (a mashed button, two open
+    // tabs) can't both read the same 2-hint state and each push a 3rd,
+    // ending up with 4.
+    const claim = await prisma.singlePlayerGame.updateMany({
+      where: {
+        id: gameId,
+        status: "ACTIVE",
+        revealedIndexes: { equals: game.revealedIndexes },
+      },
+      data: { revealedIndexes: { push: index } },
+    });
+
+    if (claim.count === 0) {
+      return {
+        success: false,
+        error: "Não foi possível revelar a dica agora, tente novamente",
+      };
+    }
+
+    const hintsUsed = game.revealedIndexes.length + 1;
+
+    logger.info(
+      "game",
+      "Dica revelada na partida solo",
+      { userId, gameId, index, hintsUsed },
+      userId,
+    );
+
+    return { success: true, index, letter, hintsUsed };
+  } catch (error) {
+    logger.error(
+      "game",
+      "Erro ao revelar dica na partida solo",
+      error as Error,
+      { userId, gameId },
+      userId,
+    );
+    return { success: false, error: "Falha ao revelar a dica" };
+  }
+}
+
+/**
  * Folds one finished game's result into the player's single-player
  * statistics. Kept as its own function so submitSinglePlayerAttempt's
  * atomic guard (above) can call it exactly once per game, never twice.
@@ -372,6 +483,15 @@ export async function getSinglePlayerGameState(gameId: string) {
       status: game.status,
       attempts: game.attempts,
       answerWord: game.status !== "ACTIVE" ? game.answerWord : undefined,
+      // Unlike answerWord above, these are exposed regardless of status:
+      // once a letter's been paid for with a hint, resuming or refreshing
+      // the game must keep showing it — only the *rest* of the word stays
+      // hidden while ACTIVE. Sorted by position, not reveal order, so
+      // they read left-to-right the same way the grid does.
+      revealedLetters: game.revealedIndexes
+        .slice()
+        .sort((a: number, b: number) => a - b)
+        .map((index: number) => ({ index, letter: game.answerWord[index] })),
       createdAt: game.createdAt,
       endedAt: game.endedAt,
     };
