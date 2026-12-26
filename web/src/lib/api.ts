@@ -119,7 +119,9 @@ async function chamar<T>(
     ? lista[0]?.replace(/^\w+: /, '')
     : lista;
   throw new ErroApi(
-    r.status,
+    // Sem mensagem, quem recusou não foi a API (um bloqueio da hospedagem, por
+    // exemplo): conta como falha de conexão, e não como resposta sobre o jogo.
+    mensagem ? r.status : 0,
     r.status >= 500 || !mensagem ? 'Algo deu errado. Tente de novo.' : mensagem,
   );
 }
