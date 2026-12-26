@@ -17,8 +17,6 @@ Decisões de escopo: [issue #88](https://github.com/thgmagno/wordbr/issues/88).
 | Testes | Vitest |
 | Hospedagem | Vercel |
 
-**Plano B:** se a Vercel não rodar bem o NestJS 12, Next.js com Base UI, sem shadcn/ui.
-
 ## Por que é diferente do guia de reconstrução
 
 - **Vercel no lugar do Railway:** é onde o projeto já está.
