@@ -2,7 +2,7 @@
 
 Decisões de escopo: [issue #88](https://github.com/thgmagno/wordle/issues/88).
 
-**Situação:** existem os dados do dicionário e a base vazia (API, app provisório, conexão com o banco, CI e rotas de saúde). O restante deste documento é o plano.
+**Situação:** o servidor está pronto (login, conta, dicionário, solo e salas). As telas estão em construção.
 
 ## Tecnologia
 
@@ -30,12 +30,31 @@ Decisões de escopo: [issue #88](https://github.com/thgmagno/wordle/issues/88).
 - A Vercel transforma o NestJS (`src/main.ts`) em uma função, sem configuração própria. O `NodeAdapter` funciona nela.
 - A API também serve o app (`web/dist`), porque a Vercel não publica essa pasta junto com o NestJS. A CDN guarda os arquivos de `assets/`.
 - O caminho `join(process.cwd(), 'web/dist')` em `src/app.module.ts` precisa continuar literal: é por ele que a Vercel descobre que deve incluir a pasta no pacote.
-- `scripts/migrar-producao.mjs` aplica as migrações no build, só em produção.
+- `scripts/migrar-producao.mjs` aplica as migrações e importa o dicionário depois do build, só em produção.
 - `GET /health` diz se o processo está de pé; `GET /ready`, se o banco responde.
+
+## Conta
+
+- `@nestjs/authentication` cuida da sessão e do Google, com os dados no PostgreSQL (`src/conta/sessoes.store.ts`). O cookie nunca é guardado, só o hash.
+- Do Google ficam o `sub` e o primeiro nome. O e-mail não é pedido.
+- O convidado que sai perde o acesso, então seus dados são apagados. Ele pode ligar uma conta Google e manter o histórico.
+- Convidados sem uso há 60 dias são apagados quando alguém cria uma conta. Salas paradas há 7 dias, quando alguém cria uma sala.
+- Mudar uma versão em `src/conta/pessoa.ts` pede novo aceite antes de jogar.
+- Limites de tentativas ficam no banco (`src/limite`).
 
 ## Jogo
 
 - Palavras de 4 a 6 letras e 6 tentativas. Acentos não contam na comparação.
-- Palpites: léxico, conjugações e plurais. Sorteio: só palavras frequentes, pelo ICF.
-- Entre amigos: uma rodada por jogador. O dono da palavra assiste e pode mandar dicas.
+- Palpites: léxico, conjugações e plurais. Sorteio: só palavras frequentes, pelo ICF, menos as de `nao-sorteadas.txt`.
 - Todas as partidas exigem conexão, para a resposta nunca ir ao aparelho antes do fim.
+- Cada palpite leva seu número de ordem. Repetir o mesmo envio devolve o estado atual, sem contar de novo.
+
+## Salas
+
+- Uma rodada por jogador, em ordem sorteada. O dono da palavra assiste e pode mandar dicas, que não podem conter a palavra.
+- Acertar vale 100 pontos no primeiro palpite e 10 a menos a cada palpite seguinte.
+- A rodada dura 5 minutos ou até todos terminarem. Depois há 8 segundos de intervalo.
+- O prazo é conferido quando alguém consulta a sala. A rodada seguinte conta a partir dessa hora, então a partida espera se todos saírem.
+- Toda mudança trava a linha da sala (`SELECT … FOR UPDATE`) em `SalasService.alterar`.
+- `src/salas/vista.ts` é a única saída de dados da sala e decide o que cada pessoa pode ver.
+- O Pusher é opcional: sem ele, o app consulta a sala a cada 3 segundos.

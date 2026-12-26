@@ -6,3 +6,182 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+model Pessoa {
+  id        String   @id @default(uuid()) @db.Uuid
+  nome      String
+  /// Identificador da conta Google. Nulo para convidados.
+  googleSub String?  @unique
+  criadaEm  DateTime @default(now()) @db.Timestamptz
+
+  sessoes       Sessao[]
+  aceites       Aceite[]
+  partidasSolo  PartidaSolo[]
+  participacoes Participante[]
+}
+
+/// O id é o hash do valor do cookie. O valor nunca é guardado.
+model Sessao {
+  id          String   @id
+  pessoaId    String   @db.Uuid
+  criadaEm    DateTime @db.Timestamptz
+  expiraEm    DateTime @db.Timestamptz
+  ultimoUsoEm DateTime @db.Timestamptz
+  pessoa      Pessoa   @relation(fields: [pessoaId], references: [id], onDelete: Cascade)
+
+  @@index([pessoaId])
+  @@index([expiraEm])
+}
+
+/// Entrada com Google em andamento, por até 10 minutos.
+model EntradaGoogle {
+  estado      String   @id
+  provedor    String
+  verificador String
+  nonce       String?
+  voltarPara  String?
+  pessoaId    String?
+  sessaoId    String?
+  criadaEm    DateTime @db.Timestamptz
+  expiraEm    DateTime @db.Timestamptz
+
+  @@index([expiraEm])
+}
+
+enum Documento {
+  TERMOS
+  PRIVACIDADE
+}
+
+model Aceite {
+  pessoaId  String    @db.Uuid
+  documento Documento
+  versao    String
+  aceitoEm  DateTime  @default(now()) @db.Timestamptz
+  pessoa    Pessoa    @relation(fields: [pessoaId], references: [id], onDelete: Cascade)
+
+  @@id([pessoaId, documento, versao])
+}
+
+/// Contagem de tentativas por chave e janela de tempo.
+model Limite {
+  chave    String   @id
+  contagem Int
+  expiraEm DateTime @db.Timestamptz
+
+  @@index([expiraEm])
+}
+
+/// `forma` não tem acentos: é como as palavras são comparadas.
+model Palavra {
+  forma     String  @id
+  exibicao  String
+  tamanho   Int
+  sorteavel Boolean
+
+  @@index([tamanho, sorteavel])
+}
+
+enum Resultado {
+  JOGANDO
+  GANHOU
+  PERDEU
+}
+
+model PartidaSolo {
+  id          String    @id @default(uuid()) @db.Uuid
+  pessoaId    String    @db.Uuid
+  tamanho     Int
+  resposta    String
+  palpites    String[]
+  /// Posições das letras reveladas a pedido.
+  reveladas   Int[]
+  resultado   Resultado @default(JOGANDO)
+  /// Verdadeiro enquanto se joga e nulo depois: garante uma aberta por tamanho.
+  aberta      Boolean?  @default(true)
+  criadaEm    DateTime  @default(now()) @db.Timestamptz
+  terminadaEm DateTime? @db.Timestamptz
+  pessoa      Pessoa    @relation(fields: [pessoaId], references: [id], onDelete: Cascade)
+
+  @@unique([pessoaId, tamanho, aberta])
+  @@index([pessoaId, terminadaEm])
+}
+
+enum EstadoSala {
+  ESPERA
+  JOGO
+  FIM
+}
+
+model Sala {
+  id            String         @id @default(uuid()) @db.Uuid
+  codigo        String         @unique
+  tamanho       Int
+  estado        EstadoSala     @default(ESPERA)
+  anfitriaoId   String?        @db.Uuid
+  criadaEm      DateTime       @default(now()) @db.Timestamptz
+  atualizadaEm  DateTime       @default(now()) @db.Timestamptz
+  participantes Participante[]
+  rodadas       Rodada[]
+
+  @@index([atualizadaEm])
+}
+
+model Participante {
+  id       String    @id @default(uuid()) @db.Uuid
+  salaId   String    @db.Uuid
+  pessoaId String    @db.Uuid
+  /// Palavra secreta entregue para a próxima partida.
+  palavra  String?
+  entrouEm DateTime  @default(now()) @db.Timestamptz
+  saiuEm   DateTime? @db.Timestamptz
+  sala     Sala      @relation(fields: [salaId], references: [id], onDelete: Cascade)
+  pessoa   Pessoa    @relation(fields: [pessoaId], references: [id], onDelete: Cascade)
+  jogadas  Jogada[]
+  rodadas  Rodada[]
+
+  @@unique([salaId, pessoaId])
+  @@index([pessoaId])
+}
+
+/// Só existem as rodadas da partida atual da sala.
+model Rodada {
+  id          String        @id @default(uuid()) @db.Uuid
+  salaId      String        @db.Uuid
+  ordem       Int
+  donoId      String?       @db.Uuid
+  resposta    String
+  comecaEm    DateTime?     @db.Timestamptz
+  prazo       DateTime?     @db.Timestamptz
+  encerradaEm DateTime?     @db.Timestamptz
+  sala        Sala          @relation(fields: [salaId], references: [id], onDelete: Cascade)
+  dono        Participante? @relation(fields: [donoId], references: [id], onDelete: SetNull)
+  jogadas     Jogada[]
+  dicas       Dica[]
+
+  @@unique([salaId, ordem])
+}
+
+model Jogada {
+  rodadaId       String       @db.Uuid
+  participanteId String       @db.Uuid
+  palpites       String[]
+  resultado      Resultado    @default(JOGANDO)
+  pontos         Int          @default(0)
+  terminadaEm    DateTime?    @db.Timestamptz
+  rodada         Rodada       @relation(fields: [rodadaId], references: [id], onDelete: Cascade)
+  participante   Participante @relation(fields: [participanteId], references: [id], onDelete: Cascade)
+
+  @@id([rodadaId, participanteId])
+}
+
+/// Dica escrita pelo dono da palavra.
+model Dica {
+  id       String   @id @default(uuid()) @db.Uuid
+  rodadaId String   @db.Uuid
+  texto    String
+  criadaEm DateTime @default(now()) @db.Timestamptz
+  rodada   Rodada   @relation(fields: [rodadaId], references: [id], onDelete: Cascade)
+
+  @@index([rodadaId])
+}

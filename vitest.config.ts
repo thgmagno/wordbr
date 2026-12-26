@@ -9,6 +9,7 @@ export default defineConfig({
           name: 'e2e',
           globals: true,
           include: ['test/**/*.e2e-spec.ts'],
+          globalSetup: 'test/preparar-banco.ts',
         },
       },
     ],

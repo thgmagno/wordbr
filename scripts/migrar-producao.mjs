@@ -4,6 +4,7 @@ import { execSync } from 'node:child_process';
 
 if (process.env.VERCEL_ENV === 'production') {
   execSync('npx prisma migrate deploy', { stdio: 'inherit' });
+  execSync('node scripts/importar-dicionario.mjs', { stdio: 'inherit' });
 } else {
-  console.log('Fora da produção: migrações não aplicadas.');
+  console.log('Fora da produção: banco não alterado.');
 }

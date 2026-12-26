@@ -4,8 +4,10 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { Public } from '@nestjs/authentication';
 import { PrismaService } from '../prisma/prisma.service.js';
 
+@Public()
 @Controller()
 export class SaudeController {
   private readonly logger = new Logger(SaudeController.name);

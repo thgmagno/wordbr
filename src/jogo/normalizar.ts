@@ -1,0 +1,4 @@
+/** Única forma de comparar palavras no jogo: sem acentos, minúscula e sem espaços nas pontas. */
+export function normalizar(texto: string): string {
+  return texto.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
+}
