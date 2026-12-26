@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <main style={{ fontFamily: 'system-ui', padding: '2rem', maxWidth: 480 }}>
-      <h1>Em reconstrução</h1>
+      <h1>WordBR</h1>
       <p>O jogo está sendo refeito do zero e volta em breve.</p>
     </main>
   </StrictMode>,
