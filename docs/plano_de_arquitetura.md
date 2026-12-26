@@ -2,7 +2,7 @@
 
 Decisões de escopo: [issue #88](https://github.com/thgmagno/wordle/issues/88).
 
-**Situação:** o servidor está pronto (login, conta, dicionário, solo e salas). As telas estão em construção.
+**Situação:** servidor e telas prontos e publicados.
 
 ## Tecnologia
 
@@ -27,6 +27,7 @@ Decisões de escopo: [issue #88](https://github.com/thgmagno/wordle/issues/88).
 
 ## Como roda na Vercel
 
+- `src/main.ts` não pode ter `await` na subida: a Vercel espera o arquivo carregar e não avisa que o `listen` abriu, então toda chamada ficaria sem resposta.
 - A Vercel transforma o NestJS (`src/main.ts`) em uma função, sem configuração própria. O `NodeAdapter` funciona nela.
 - A API também serve o app (`web/dist`), porque a Vercel não publica essa pasta junto com o NestJS. A CDN guarda os arquivos de `assets/`.
 - O caminho `join(process.cwd(), 'web/dist')` em `src/app.module.ts` precisa continuar literal: é por ele que a Vercel descobre que deve incluir a pasta no pacote.
@@ -58,3 +59,12 @@ Decisões de escopo: [issue #88](https://github.com/thgmagno/wordle/issues/88).
 - Toda mudança trava a linha da sala (`SELECT … FOR UPDATE`) em `SalasService.alterar`.
 - `src/salas/vista.ts` é a única saída de dados da sala e decide o que cada pessoa pode ver.
 - O Pusher é opcional: sem ele, o app consulta a sala a cada 3 segundos.
+
+## App
+
+- `web/src/lib/api.ts` faz toda chamada à API; `web/src/lib/usar-sala.ts` mantém a sala atual (aviso do Pusher a cada mudança, ou consulta a cada 3 segundos).
+- Abrir `/sala/CODIGO` entra na sala. Quem ainda não entrou no app faz isso antes, no mesmo endereço.
+- O placar final fica na tela até a pessoa escolher jogar de novo, mesmo que a turma já tenha recomeçado.
+- Sem internet, o palpite continua na tela para ser enviado de novo.
+- As cores ficam em `web/src/index.css` e os arquivos da marca, em `web/src/marca`. A letra certa tem o canto dobrado, para não depender só da cor.
+- Ao mudar os textos de `web/src/telas/textos.tsx`, mude a versão em `src/conta/pessoa.ts`.
