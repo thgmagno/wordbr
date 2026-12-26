@@ -45,6 +45,8 @@ function useAcao<A extends unknown[]>(
         // Uma consulta que saiu antes da mudança não pode apagar o resultado dela.
         await cliente.cancelQueries({ queryKey: chave });
         cliente.setQueryData(chave, receber(sala));
+        // Essa consulta podia trazer algo mais novo, como o palpite de outra pessoa.
+        void cliente.invalidateQueries({ queryKey: chave });
       } catch (erro) {
         void cliente.invalidateQueries({ queryKey: chave });
         throw erro;
