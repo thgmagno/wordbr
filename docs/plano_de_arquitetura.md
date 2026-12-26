@@ -2,7 +2,7 @@
 
 Decisões de escopo: [issue #88](https://github.com/thgmagno/wordbr/issues/88).
 
-**Situação:** servidor e telas prontos e publicados.
+**Situação:** reconstrução concluída em dezembro de 2026. O app está no ar em https://jogue-wordbr.vercel.app.
 
 ## Tecnologia
 
