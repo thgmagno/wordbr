@@ -2,7 +2,7 @@
 
 Decisões de escopo: [issue #88](https://github.com/thgmagno/wordle/issues/88).
 
-**Situação:** só os dados do dicionário existem. O restante deste documento é o plano.
+**Situação:** existem os dados do dicionário e a base vazia (API, app provisório, conexão com o banco, CI e rotas de saúde). O restante deste documento é o plano.
 
 ## Tecnologia
 
@@ -24,6 +24,14 @@ Decisões de escopo: [issue #88](https://github.com/thgmagno/wordle/issues/88).
 - **Vercel no lugar do Railway:** é onde o projeto já está.
 - **Pusher no lugar de conexão própria:** as conexões da Vercel têm duração máxima e as instâncias não dividem memória.
 - **Prazos conferidos a cada chamada:** não há processo sempre ligado para encerrar uma rodada na hora certa.
+
+## Como roda na Vercel
+
+- A Vercel transforma o NestJS (`src/main.ts`) em uma função, sem configuração própria. O `NodeAdapter` funciona nela.
+- A API também serve o app (`web/dist`), porque a Vercel não publica essa pasta junto com o NestJS. A CDN guarda os arquivos de `assets/`.
+- O caminho `join(process.cwd(), 'web/dist')` em `src/app.module.ts` precisa continuar literal: é por ele que a Vercel descobre que deve incluir a pasta no pacote.
+- `scripts/migrar-producao.mjs` aplica as migrações no build, só em produção.
+- `GET /health` diz se o processo está de pé; `GET /ready`, se o banco responde.
 
 ## Jogo
 

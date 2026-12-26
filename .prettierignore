@@ -1,0 +1,9 @@
+.agents
+.claude
+.windsurf
+data
+dist
+src/generated
+package-lock.json
+skills-lock.json
+*.md
