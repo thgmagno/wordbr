@@ -3,7 +3,7 @@ import type { Documento } from '../generated/prisma/client.js';
 /** Mudar uma versão pede um novo aceite a todos. */
 export const VERSOES: Record<Documento, string> = {
   TERMOS: '2026-12-26',
-  PRIVACIDADE: '2026-12-26',
+  PRIVACIDADE: '2026-12-26.2',
 };
 
 export const DOCUMENTOS = Object.keys(VERSOES) as Documento[];

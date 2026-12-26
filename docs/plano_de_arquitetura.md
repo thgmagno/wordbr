@@ -1,6 +1,6 @@
 # Plano de arquitetura
 
-Decisões de escopo: [issue #88](https://github.com/thgmagno/wordle/issues/88).
+Decisões de escopo: [issue #88](https://github.com/thgmagno/wordbr/issues/88).
 
 **Situação:** servidor e telas prontos e publicados.
 
@@ -68,3 +68,4 @@ Decisões de escopo: [issue #88](https://github.com/thgmagno/wordle/issues/88).
 - Sem internet, o palpite continua na tela para ser enviado de novo.
 - As cores ficam em `web/src/index.css` e os arquivos da marca, em `web/src/marca`. A letra certa tem o canto dobrado, para não depender só da cor.
 - Ao mudar os textos de `web/src/telas/textos.tsx`, mude a versão em `src/conta/pessoa.ts`.
+- Tema e vibração ficam guardados no aparelho. A vibração (`web/src/lib/vibrar.ts`) não funciona no iPhone, porque o Safari não a oferece aos sites.

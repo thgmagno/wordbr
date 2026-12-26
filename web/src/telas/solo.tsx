@@ -8,6 +8,7 @@ import { Tabuleiro } from '@/componentes/tabuleiro';
 import { Aviso, Conteudo, Tela, Topo } from '@/componentes/tela';
 import { api, ErroApi, type PartidaSolo, type Tamanho } from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { vibrar } from '@/lib/vibrar';
 
 export function PaginaSolo() {
   const tamanho = Number(useParams().tamanho);
@@ -31,6 +32,7 @@ function Solo({ tamanho }: { tamanho: Tamanho }) {
   });
   const guardar = (p: PartidaSolo) => {
     cliente.setQueryData(chave, p);
+    if (p.resultado === 'GANHOU') vibrar('acerto');
     if (p.resultado !== 'JOGANDO')
       void cliente.invalidateQueries({ queryKey: ['estatisticas'] });
   };

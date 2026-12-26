@@ -101,7 +101,8 @@ export const Privacidade = () => (
     </p>
     <h2>No seu aparelho</h2>
     <p>
-      Usamos um cookie para manter sua entrada e guardamos o tema escolhido.
+      Usamos um cookie para manter sua entrada e guardamos nele suas escolhas de
+      tema e vibração.
     </p>
   </Texto>
 );

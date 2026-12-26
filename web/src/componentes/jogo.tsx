@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { ErroApi, type Letra, type Palpite } from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { vibrar } from '@/lib/vibrar';
 import { semAcento, Tabuleiro } from './tabuleiro';
 
 const FILEIRAS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
@@ -35,6 +36,7 @@ export function Jogo({
   const enviar = async () => {
     if (enviando) return;
     if (texto.length < tamanho) {
+      vibrar('recusa');
       toast(`A palavra precisa ter ${tamanho} letras.`, { id: 'jogo' });
       return;
     }
@@ -45,6 +47,7 @@ export function Jogo({
       toast.dismiss('jogo');
     } catch (erro) {
       // A palavra continua na tela, para corrigir ou tentar de novo.
+      vibrar('recusa');
       toast.error(erro instanceof ErroApi ? erro.message : 'Algo deu errado.', {
         id: 'jogo',
       });
@@ -109,7 +112,10 @@ export function Jogo({
                 key={l}
                 type="button"
                 {...semFoco}
-                onClick={() => digitar(l)}
+                onClick={() => {
+                  vibrar('tecla');
+                  digitar(l);
+                }}
                 className={cn(estilo, sabidas.has(l) && COR[sabidas.get(l)!])}
               >
                 {l}
@@ -120,7 +126,10 @@ export function Jogo({
                 type="button"
                 aria-label="Apagar"
                 {...semFoco}
-                onClick={apagar}
+                onClick={() => {
+                  vibrar('tecla');
+                  apagar();
+                }}
                 className={cn(estilo, 'flex-[1.6]')}
               >
                 <Delete className="size-5.5" />

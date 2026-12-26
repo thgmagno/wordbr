@@ -24,6 +24,7 @@ import {
   type SalaRecebida,
 } from '@/lib/usar-sala';
 import { cn } from '@/lib/utils';
+import { vibrar } from '@/lib/vibrar';
 
 const SEM_NOME = 'Quem saiu';
 const relogio = (ms: number) => {
@@ -390,6 +391,17 @@ const andamento = (j: RodadaAberta['jogadores'][number]) =>
       ? 'não acertou'
       : `${j.palpites}/6`;
 
+/** O último palpite já traz a rodada seguinte: aí, quem acertou ganhou pontos. */
+function acertei(antes: Sala, depois: Sala, ordem: number) {
+  const pontos = (s: Sala) =>
+    s.participantes.find((p) => p.id === s.euId)?.pontos ?? 0;
+  return depois.rodada?.ordem === ordem
+    ? depois.rodada.jogadores.some(
+        (j) => j.id === depois.euId && j.resultado === 'GANHOU',
+      )
+    : pontos(depois) > pontos(antes);
+}
+
 function Palpitar({
   sala,
   rodada,
@@ -400,8 +412,18 @@ function Palpitar({
   const dono = rodada.dono ?? SEM_NOME;
   const eu = rodada.jogadores.find((j) => j.id === sala.euId);
   const outros = rodada.jogadores.filter((j) => j.id !== sala.euId);
-  const palpite = useAcao(sala.codigo, (numero: number, palavra: string) =>
-    api.palpitarNaSala(sala.codigo, rodada.ordem, numero, palavra),
+  const palpite = useAcao(
+    sala.codigo,
+    async (numero: number, palavra: string) => {
+      const nova = await api.palpitarNaSala(
+        sala.codigo,
+        rodada.ordem,
+        numero,
+        palavra,
+      );
+      if (acertei(sala, nova, rodada.ordem)) vibrar('acerto');
+      return nova;
+    },
   );
   const jogando = eu?.resultado === 'JOGANDO';
   return (

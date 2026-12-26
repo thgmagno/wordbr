@@ -5,11 +5,19 @@ import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Confirmar } from '@/componentes/confirmar';
 import { Conteudo, Tela, Topo } from '@/componentes/tela';
 import { api, type Eu } from '@/lib/api';
 import { useInicio, useTrocarConta } from '@/lib/consultas';
+
+import {
+  ligarVibracao,
+  podeVibrar,
+  vibracaoLigada,
+  vibrar,
+} from '@/lib/vibrar';
 
 const TEMAS = [
   ['system', 'Do aparelho'],
@@ -20,6 +28,7 @@ const TEMAS = [
 export function Conta({ eu }: { eu: Eu }) {
   const [nome, setNome] = useState(eu.nome);
   const { theme, setTheme } = useTheme();
+  const [vibra, setVibra] = useState(vibracaoLigada);
   const { data: inicio } = useInicio();
   const cliente = useQueryClient();
   const navegar = useNavigate();
@@ -109,6 +118,30 @@ export function Conta({ eu }: { eu: Eu }) {
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
+        </section>
+        <section className="flex items-center gap-4">
+          <div className="flex-1">
+            <h2>
+              <label htmlFor="vibrar">Vibrar ao jogar</label>
+            </h2>
+            <p id="vibrar-ajuda" className="text-muted-foreground">
+              {podeVibrar
+                ? 'Ao tocar nas teclas, acertar ou ter um palpite recusado.'
+                : 'O navegador deste aparelho não permite vibrar.'}
+            </p>
+          </div>
+          <Switch
+            id="vibrar"
+            aria-describedby="vibrar-ajuda"
+            disabled={!podeVibrar}
+            checked={podeVibrar && vibra}
+            onCheckedChange={(ligada) => {
+              setVibra(ligada);
+              ligarVibracao(ligada);
+              // Uma amostra, para sentir como é.
+              vibrar('recusa');
+            }}
+          />
         </section>
         <section className="grid gap-2.5">
           <h2>Seus dados</h2>
