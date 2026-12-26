@@ -9,4 +9,10 @@ async function bootstrap() {
   app.enableShutdownHooks();
   await app.listen(process.env.PORT ?? 3000);
 }
-await bootstrap();
+
+// Sem `await`: a Vercel espera este arquivo terminar de carregar, mas nunca
+// avisa que o `listen` abriu. Com `await`, toda chamada ficaria sem resposta.
+bootstrap().catch((erro: unknown) => {
+  console.error(erro);
+  process.exit(1);
+});
